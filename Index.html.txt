@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منظف الصور المتقدم - إزالة البصمات والميتا</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background-color: #1e293b;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+        }
+        h1 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            color: #38bdf8;
+        }
+        p {
+            color: #94a3b8;
+            font-size: 0.95rem;
+            margin-bottom: 20px;
+        }
+        .upload-box {
+            border: 2px dashed #475569;
+            padding: 30px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-bottom: 20px;
+        }
+        .upload-box:hover {
+            border-color: #38bdf8;
+            background-color: #0f172a;
+        }
+        input[type="file"] {
+            display: none;
+        }
+        .btn {
+            background-color: #0ea5e9;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+            width: 100%;
+            display: none;
+            text-decoration: none;
+        }
+        .btn:hover {
+            background-color: #0284c7;
+        }
+        #status {
+            margin-top: 15px;
+            font-size: 0.9rem;
+            color: #34d399;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>منظف بيانات الصور</h1>
+        <p>ارفع أي صورة لإعادة بناء مصفوفة البكسلات وحذف كافة التوقيعات وبيانات الميتا تماماً.</p>
+        
+        <label class="upload-box" id="dropZone">
+            <span>اختر صورة أو اسحبها هنا</span>
+            <input type="file" id="imageInput" accept="image/*">
+        </label>
+
+        <div id="status"></div>
+        <a id="downloadBtn" class="btn">تنزيل الصورة النظيفة</a>
+    </div>
+
+    <canvas id="canvas" style="display:none;"></canvas>
+
+    <script>
+        const imageInput = document.getElementById('imageInput');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const statusDiv = document.getElementById('status');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        imageInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            statusDiv.textContent = "جاري معالجة وفك تراكيب الصورة...";
+            downloadBtn.style.display = 'none';
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const img = new Image();
+                img.onload = function() {
+                    // ضبط أبعاد الكانفاس بنفس أبعاد الصورة الأصلية
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+
+                    // رسم الصورة كبكسلات خام (محو الترويسات والميتا والتوقيعات)
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(img, 0, 0);
+
+                    // تصدير الصورة بملف جديد كلياً
+                    canvas.toBlob(function(blob) {
+                        const cleanUrl = URL.createObjectURL(blob);
+                        downloadBtn.href = cleanUrl;
+                        downloadBtn.download = "cleaned_" + file.name.replace(/\.[^/.]+$/, "") + ".jpg";
+                        
+                        statusDiv.textContent = "تم التنظيف بنجاح! جاهزة للتحميل.";
+                        downloadBtn.style.display = 'inline-block';
+                    }, 'image/jpeg', 0.95); // جودة عالية مع إعادة ترميز إجبارية
+                }
+                img.src = event.target.result;
+            }
+            reader.readAsDataURL(file);
+        });
+    </script>
+
+</body>
+</html>
